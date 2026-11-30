@@ -5,29 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Feed Planner</title>
 <style>
-/* ========== 1. TOKENS ========== */
-:root{
-  --bg:#ffffff; --surface:#f3f3f1; --text:#1c1c1a; --muted:#7a7a75;
-  --line:#e4e4e0; --accent:#2f6fed; --pin:#e8a317; --gap:2px;
-  --font:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-}
-@media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]){--bg:#191919;--surface:#252525;--text:#ececea;--muted:#9a9a95;--line:#333;--accent:#6b9bff}
-}
+/* ===== TOKENS ===== */
+:root{--bg:#fff;--surface:#f3f3f1;--text:#1c1c1a;--muted:#7a7a75;--line:#e4e4e0;--accent:#2f6fed;--pin:#e8a317;--gap:2px;
+--font:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#191919;--surface:#252525;--text:#ececea;--muted:#9a9a95;--line:#333;--accent:#6b9bff}}
 :root[data-theme="dark"]{--bg:#191919;--surface:#252525;--text:#ececea;--muted:#9a9a95;--line:#333;--accent:#6b9bff}
-
-/* ========== 2. BASE ========== */
+/* ===== BASE ===== */
 *{box-sizing:border-box;margin:0}
 html,body{background:var(--bg);color:var(--text);font-family:var(--font);-webkit-tap-highlight-color:transparent}
-button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button,select{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .app{max-width:640px;margin:0 auto}
-
-/* ========== 3. BARRA SUPERIOR ========== */
-.topbar{display:flex;align-items:center;gap:8px;padding:12px}
-.topbar h1{font-size:16px;font-weight:650;margin-right:auto}
-.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:8px;background:var(--surface);font-size:13px;font-weight:550}
+/* ===== TOPO ===== */
+.topbar{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:12px;flex-wrap:wrap}
+.spacer{margin-right:auto}
+.btn,.select{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:8px;background:var(--surface);font-size:13px;font-weight:550}
+.select{padding-right:8px;max-width:180px}
+.select option{background:var(--bg)}
 .btn svg{width:16px;height:16px}
 .btn[aria-pressed="true"]{background:var(--accent);color:#fff}
 .btn.spin svg{animation:spin .7s linear}
@@ -37,161 +32,182 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .menu-list[hidden]{display:none}
 .menu-list button{display:block;width:100%;text-align:left;padding:9px 10px;border-radius:6px;font-size:13px}
 .menu-list button:hover{background:var(--surface)}
-
-/* ========== 4. ABAS ========== */
+/* ===== ABAS ===== */
 .tabs{display:flex;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .tab{flex:1;display:flex;justify-content:center;padding:11px 0;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px}
 .tab[aria-selected="true"]{color:var(--text);border-bottom-color:var(--text)}
-
-/* ========== 5. GRADE ========== */
+/* ===== GRADE ===== */
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--gap);margin-top:var(--gap)}
-.tile{position:relative;aspect-ratio:4/5;background:var(--surface);overflow:hidden;cursor:grab;touch-action:manipulation}
-.tile img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;user-select:none}
+.tile{position:relative;aspect-ratio:4/5;background:var(--surface);overflow:hidden;cursor:pointer;touch-action:manipulation}
+.tile img,.tile video{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;user-select:none}
 .tile.sortable-ghost{opacity:.35}
-.tile.sortable-chosen{cursor:grabbing}
+.ph{height:100%;display:grid;place-items:center;padding:10px;text-align:center;font-size:12px;color:var(--muted)}
+.tile::after{content:attr(data-title);position:absolute;inset:auto 0 0 0;padding:22px 8px 8px;font-size:12px;font-weight:550;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.7));opacity:0;transition:opacity .15s;pointer-events:none;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+@media (hover:hover){.tile:hover::after{opacity:1}}
 .pin{position:absolute;top:6px;right:6px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.45);color:#fff;opacity:0;transition:opacity .15s}
 .pin svg{width:15px;height:15px}
 .tile:hover .pin,.tile:focus-within .pin{opacity:1}
 @media (hover:none){.pin{opacity:.85}}
 .tile.pinned .pin{opacity:1;background:var(--pin)}
 .tile.pinned .pin svg{fill:#fff}
-.badge{position:absolute;left:6px;bottom:6px;padding:2px 7px;border-radius:5px;font-size:11px;font-weight:600;background:rgba(0,0,0,.6);color:#fff;display:none}
+.badge{position:absolute;left:6px;top:6px;padding:2px 7px;border-radius:5px;font-size:11px;font-weight:600;background:rgba(0,0,0,.6);color:#fff;display:none;z-index:1}
 .plan .badge{display:block}
-.plan .tile.draft img{opacity:.55}
-.type-icon{position:absolute;top:8px;left:8px;color:#fff;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+.plan .tile.nodone img{opacity:.55}
+.type-icon{position:absolute;bottom:7px;right:7px;color:#fff;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
 .type-icon svg{width:16px;height:16px}
 .empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:56px 16px;font-size:14px}
-.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:9px 14px;border-radius:8px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:9px 14px;border-radius:8px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:80}
 .toast.show{opacity:1}
+/* ===== JANELA (estilo Instagram) ===== */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.65);display:grid;place-items:center;z-index:50;padding:12px}
+.modal[hidden]{display:none}
+.close{position:fixed;top:10px;right:14px;color:#fff;font-size:30px;line-height:1;z-index:60}
+.card{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);width:min(960px,100%);max-height:calc(100vh - 24px);background:var(--bg);border-radius:10px;overflow:hidden}
+.media{position:relative;background:#111;aspect-ratio:4/5;max-height:calc(100vh - 24px);overflow:hidden;touch-action:pan-y}
+.slides{display:flex;height:100%;transition:transform .25s ease}
+.slide{flex:0 0 100%;display:grid;place-items:center;min-width:0}
+.slide img,.slide video{max-width:100%;max-height:100%;object-fit:contain}
+.nav{position:absolute;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.85);color:#111;font-size:20px;line-height:1;display:grid;place-items:center}
+.nav.prev{left:10px}.nav.next{right:10px}.nav[hidden]{display:none}
+.count{position:absolute;top:12px;right:12px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;padding:3px 9px;border-radius:12px}
+.dots{position:absolute;bottom:12px;left:0;right:0;display:flex;justify-content:center;gap:5px}
+.dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.5)}
+.dots i.on{background:#fff}
+.panel{display:flex;flex-direction:column;min-height:0;overflow-y:auto}
+.who{display:flex;align-items:center;gap:10px;padding:14px;border-bottom:1px solid var(--line);font-weight:600;font-size:14px}
+.avatar{width:32px;height:32px;border-radius:50%;background:var(--surface);display:grid;place-items:center;font-size:13px;color:var(--muted)}
+.caption{padding:14px;font-size:14px;line-height:1.5;white-space:pre-wrap;flex:1}
+.caption b{margin-right:6px}
+.actions{display:flex;gap:14px;padding:10px 14px;border-top:1px solid var(--line)}
+.actions .sp{margin-left:auto}
+.meta{padding:0 14px 16px;display:flex;flex-direction:column;gap:10px}
+.meta time{font-size:12px;color:var(--muted)}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{padding:3px 10px;border-radius:14px;background:var(--surface);font-size:12px;font-weight:550}
+@media (max-width:720px){
+  .card{grid-template-columns:1fr;max-width:480px;overflow-y:auto}
+  .media{max-height:none}
+}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div class="app" id="app">
+<div class="app">
   <header class="topbar">
-    <h1>Feed</h1>
     <button class="btn" id="btnRefresh"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>Refresh</button>
     <button class="btn" id="btnPlan" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Plan</button>
     <div class="menu">
-      <button class="btn" id="btnMenu" aria-label="Mais opções" aria-haspopup="true"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
+      <button class="btn" id="btnMenu" aria-label="Mais opções"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
       <div class="menu-list" id="menuList" hidden>
-        <button data-act="reset">Restaurar ordem original</button>
+        <button data-act="reset">Restaurar ordem do Notion</button>
         <button data-act="unpin">Desafixar todas</button>
-        <button data-act="export">Copiar ordem (JSON)</button>
         <button data-act="theme">Alternar tema claro/escuro</button>
       </div>
     </div>
   </header>
-
   <nav class="tabs" role="tablist" id="tabs">
     <button class="tab" role="tab" data-tab="all" aria-selected="true" aria-label="Grade"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></button>
     <button class="tab" role="tab" data-tab="reel" aria-selected="false" aria-label="Reels"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M3 9h18M9 3l3 6M15 3l3 6M10 13l5 3-5 3z"/></svg></button>
-    <button class="tab" role="tab" data-tab="tagged" aria-selected="false" aria-label="Marcados"><svg viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1"/></svg></button>
+    <button class="tab" role="tab" data-tab="carousel" aria-selected="false" aria-label="Carrosséis"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5M3 17.5l9 5 9-5"/></svg></button>
   </nav>
+  <main class="grid" id="grid"></main>
+</div>
 
-  <main class="grid" id="grid" aria-live="polite"></main>
+<div class="modal" id="modal" hidden>
+  <button class="close" id="btnClose" aria-label="Fechar">&times;</button>
+  <div class="card"><div class="media" id="media"></div><aside class="panel" id="panel"></aside></div>
 </div>
 <div class="toast" id="toast"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.2/Sortable.min.js"></script>
 <script>
-/* ========== 6. CONFIGURAÇÃO ========== */
-// Fonte dos dados. Hoje: lista local. Depois: URL da sua API (ex.: Cloudflare Worker) que lê o Notion.
-const CONFIG = { API_URL: "", MAX_PINS: 3, STORAGE_KEY: "feed-planner-v1" };
+/* ===== CONFIGURAÇÃO ===== */
+// Cole aqui a URL do seu Worker (passo de conexão com o Notion). Vazio = dados de exemplo.
+const CONFIG = { API_URL: "", MAX_PINS: 3, AUTO_REFRESH_MS: 60000, STORAGE_KEY: "feed-planner-v2" };
+// Cada cliente tem o seu link: https://seusite/?client=Nome%20do%20Cliente (só mostra as publicações dele)
+const LOCKED_CLIENT = new URLSearchParams(location.search).get("client");
 
-// type: "post" | "reel" · status: "published" | "draft" · tagged: true/false
-const SAMPLE_POSTS = Array.from({ length: 15 }, (_, i) => ({
-  id: "p" + (i + 1),
-  image: `https://picsum.photos/seed/feed${i + 1}/400/500`,
-  type: i % 4 === 1 ? "reel" : "post",
-  status: i < 3 ? "draft" : "published",
-  date: `2026-12-${String(i + 1).padStart(2, "0")}`,
-  tagged: i % 5 === 2,
-  title: "Publicação " + (i + 1)
+// Formato dos dados (o Worker devolve a mesma estrutura)
+const sd = (i, n) => Array.from({ length: n }, (_, k) => `https://picsum.photos/seed/f${i}-${k}/800/1000`);
+const SAMPLE_POSTS = Array.from({ length: 12 }, (_, i) => ({
+  id: "p" + (i + 1), title: "Publicação " + (i + 1), client: "Seu perfil",
+  caption: "Legenda de exemplo da publicação " + (i + 1) + ".\n\nSegunda linha da legenda #conteudo",
+  date: `2027-01-${String(20 - i).padStart(2, "0")}`, status: i < 3 ? "Agendado" : "Publicado",
+  format: i % 4 === 1 ? "Reel" : i % 3 === 0 ? "Carrossel" : "Post", pillar: ["Educar", "Inspirar", "Provar"][i % 3],
+  images: sd(i + 1, i % 3 === 0 ? 4 : 1)
 }));
 
-/* ========== 7. ESTADO ========== */
-let posts = [];                 // dados de origem
-let state = { order: [], pins: [], theme: null };
-let tab = "all", plan = false, sortable = null;
+/* ===== ESTADO ===== */
+let posts = [], sig = "", tab = "all", plan = false, sortable = null, cur = null, idx = 0;
+let state = { order: [], pins: [], theme: null, client: "" };
+const $ = s => document.querySelector(s), grid = $("#grid");
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const isVideo = u => /\.(mp4|mov|webm)(\?|$)/i.test(u || "");
+const kind = p => /reel/i.test(p.format) ? "reel" : (/carro|carous/i.test(p.format) || p.images.length > 1) ? "carousel" : "post";
+const fmtDate = (d, long) => d ? new Date(d + "T12:00:00").toLocaleDateString("pt-BR", long ? { day: "numeric", month: "long", year: "numeric" } : { day: "2-digit", month: "short" }) : "sem data";
 
-const $ = s => document.querySelector(s);
-const grid = $("#grid");
+function loadState(){ try { Object.assign(state, JSON.parse(localStorage.getItem(CONFIG.STORAGE_KEY)) || {}); } catch (e) {} if (state.theme) document.documentElement.dataset.theme = state.theme; }
+function saveState(){ try { localStorage.setItem(CONFIG.STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
 
-function loadState(){
-  try { Object.assign(state, JSON.parse(localStorage.getItem(CONFIG.STORAGE_KEY)) || {}); } catch(e){}
-  if (state.theme) document.documentElement.dataset.theme = state.theme;
-}
-function saveState(){
-  try { localStorage.setItem(CONFIG.STORAGE_KEY, JSON.stringify(state)); } catch(e){}
-}
-
-/* ========== 8. DADOS ========== */
+/* ===== DADOS ===== */
 async function fetchPosts(){
   if (!CONFIG.API_URL) return SAMPLE_POSTS;
-  const res = await fetch(CONFIG.API_URL);
-  if (!res.ok) throw new Error("Falha ao carregar");
-  return res.json();            // esperado: [{id,image,type,status,date,tagged,title}]
+  if (!LOCKED_CLIENT) return []; // sem ?client= no link, nada é exibido
+  const url = CONFIG.API_URL + (LOCKED_CLIENT ? "?client=" + encodeURIComponent(LOCKED_CLIENT) : "");
+  const r = await fetch(url); if (!r.ok) throw new Error("API");
+  return r.json();
 }
-async function load(){
-  try { posts = await fetchPosts(); }
-  catch(e){ toast("Não foi possível atualizar. Mostrando dados locais."); posts = SAMPLE_POSTS; }
-  // mantém a ordem salva e acrescenta posts novos no início
-  const ids = posts.map(p => p.id);
-  const kept = state.order.filter(id => ids.includes(id));
+async function load(silent){
+  let data;
+  try { data = await fetchPosts(); } catch (e) { if (!silent) toast("Não foi possível atualizar o feed."); return; }
+  // assinatura sem o "?token" das imagens do Notion, para só redesenhar quando algo mudou de verdade
+  const s = JSON.stringify(data).replace(/\?[^"]*/g, "");
+  if (silent && s === sig) return;
+  sig = s; posts = data.map(p => ({ ...p, images: p.images || [] }));
+  const ids = posts.map(p => p.id), kept = state.order.filter(id => ids.includes(id));
   state.order = [...ids.filter(id => !kept.includes(id)), ...kept];
   state.pins = state.pins.filter(id => ids.includes(id));
   render();
 }
 
-/* ========== 9. RENDER ========== */
-const ICON_PIN = '<svg viewBox="0 0 24 24"><path d="M12 17v5M8 3h8l-1 7 3 4H6l3-4z"/></svg>';
-const ICON_REEL = '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M10 8l6 4-6 4z"/></svg>';
+/* ===== GRADE ===== */
+const I_PIN = '<svg viewBox="0 0 24 24"><path d="M12 17v5M8 3h8l-1 7 3 4H6l3-4z"/></svg>';
+const I_REEL = '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M10 8l6 4-6 4z"/></svg>';
+const I_STACK = '<svg viewBox="0 0 24 24"><rect x="7" y="7" width="14" height="14" rx="2"/><path d="M3 15V5a2 2 0 0 1 2-2h10"/></svg>';
 
-function orderedPosts(){
-  const byId = Object.fromEntries(posts.map(p => [p.id, p]));
-  const list = state.order.map(id => byId[id]).filter(Boolean);
-  // fixadas sempre primeiro, mantendo a ordem relativa
-  return [...list.filter(p => state.pins.includes(p.id)), ...list.filter(p => !state.pins.includes(p.id))];
-}
 function visible(){
-  const all = orderedPosts();
-  if (tab === "reel") return all.filter(p => p.type === "reel");
-  if (tab === "tagged") return all.filter(p => p.tagged);
-  return all;
+  const byId = Object.fromEntries(posts.map(p => [p.id, p]));
+  const all = state.order.map(id => byId[id]).filter(Boolean);
+  let list = [...all.filter(p => state.pins.includes(p.id)), ...all.filter(p => !state.pins.includes(p.id))];
+  if (tab !== "all") list = list.filter(p => kind(p) === tab);
+  return list;
+}
+function cover(p){
+  const u = p.images[0];
+  if (!u) return `<div class="ph">${esc(p.title)}</div>`;
+  return isVideo(u) ? `<video src="${esc(u)}#t=0.1" muted playsinline preload="metadata"></video>` : `<img src="${esc(u)}" alt="${esc(p.title)}" loading="lazy" draggable="false">`;
 }
 function render(){
   const list = visible();
   grid.classList.toggle("plan", plan);
-  if (!list.length){ grid.innerHTML = '<p class="empty">Nada por aqui ainda.</p>'; return initSort(); }
+  if (!list.length){ grid.innerHTML = '<p class="empty">Nenhuma publicação por aqui ainda.</p>'; return initSort(); }
   grid.innerHTML = list.map(p => {
-    const pinned = state.pins.includes(p.id);
-    return `<div class="tile ${pinned ? "pinned" : ""} ${p.status === "draft" ? "draft" : ""}" data-id="${p.id}">
-      <img src="${p.image}" alt="${p.title || ""}" loading="lazy" draggable="false">
-      ${p.type === "reel" ? `<span class="type-icon">${ICON_REEL}</span>` : ""}
-      <button class="pin" aria-label="${pinned ? "Desafixar" : "Fixar"} publicação">${ICON_PIN}</button>
-      <span class="badge">${p.status === "draft" ? "Rascunho" : "Publicado"} · ${fmtDate(p.date)}</span>
-    </div>`;
+    const pinned = state.pins.includes(p.id), k = kind(p);
+    return `<div class="tile ${pinned ? "pinned" : ""} ${/public/i.test(p.status) ? "" : "nodone"}" data-id="${esc(p.id)}" data-title="${esc(p.title)}">
+      ${cover(p)}
+      ${k !== "post" ? `<span class="type-icon">${k === "reel" ? I_REEL : I_STACK}</span>` : ""}
+      <button class="pin" aria-label="${pinned ? "Desafixar" : "Fixar"}">${I_PIN}</button>
+      <span class="badge">${fmtDate(p.date)}</span></div>`;
   }).join("");
   initSort();
 }
-function fmtDate(d){
-  const [y,m,day] = (d || "").split("-");
-  return day ? `${day}/${m}` : "sem data";
-}
-
-/* ========== 10. ARRASTAR E SOLTAR ========== */
 function initSort(){
   if (sortable) sortable.destroy();
   if (typeof Sortable === "undefined") return;
   sortable = Sortable.create(grid, {
-    animation: 160,
-    draggable: ".tile",
-    delay: 180, delayOnTouchOnly: true,      // no celular: segurar para arrastar (não atrapalha a rolagem)
-    ghostClass: "sortable-ghost", chosenClass: "sortable-chosen",
+    animation: 160, draggable: ".tile", delay: 180, delayOnTouchOnly: true, ghostClass: "sortable-ghost",
     onEnd: () => {
       const shown = [...grid.querySelectorAll(".tile")].map(t => t.dataset.id);
-      // reposiciona apenas os itens visíveis dentro da ordem completa
       const slots = state.order.map((id, i) => shown.includes(id) ? i : -1).filter(i => i >= 0);
       slots.forEach((slot, k) => state.order[slot] = shown[k]);
       saveState(); render();
@@ -199,58 +215,77 @@ function initSort(){
   });
 }
 
-/* ========== 11. AÇÕES ========== */
+/* ===== JANELA / CARROSSEL ===== */
+const modal = $("#modal"), media = $("#media"), panel = $("#panel");
+const slide = u => `<div class="slide">${isVideo(u) ? `<video src="${esc(u)}" controls playsinline></video>` : `<img src="${esc(u)}" alt="">`}</div>`;
+
+function openPost(id){
+  cur = posts.find(p => p.id === id); if (!cur) return;
+  idx = 0; const n = cur.images.length;
+  media.innerHTML = n
+    ? `<div class="slides">${cur.images.map(slide).join("")}</div>` + (n > 1 ? `<span class="count"></span><button class="nav prev" aria-label="Anterior">&#8249;</button><button class="nav next" aria-label="Próxima">&#8250;</button><div class="dots">${cur.images.map(() => "<i></i>").join("")}</div>` : "")
+    : `<div class="ph" style="color:#bbb">${esc(cur.title)}</div>`;
+  const tags = [cur.status, cur.format, cur.pillar].filter(Boolean).map(t => `<span class="tag">${esc(t)}</span>`).join("");
+  panel.innerHTML = `<div class="who"><span class="avatar">${esc((cur.client || "?")[0])}</span>${esc(cur.client || "perfil")}</div>
+    <div class="caption"><b>${esc(cur.client || "perfil")}</b>${esc(cur.caption || cur.title)}</div>
+    <div class="actions"><svg viewBox="0 0 24 24"><path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z"/></svg><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.5 7.2L4 20l1-4.5A8 8 0 1 1 21 12z"/></svg><svg viewBox="0 0 24 24"><path d="M22 3L9 14M22 3l-7 18-4-8-8-4z"/></svg><svg class="sp" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg></div>
+    <div class="meta"><time>${fmtDate(cur.date, true)}</time><div class="tags">${tags}</div></div>`;
+  modal.hidden = false; document.body.style.overflow = "hidden"; go(0);
+}
+function go(d){
+  const n = cur.images.length; if (!n) return;
+  idx = Math.max(0, Math.min(n - 1, idx + d));
+  media.querySelector(".slides").style.transform = `translateX(-${idx * 100}%)`;
+  media.querySelectorAll("video").forEach(v => v.pause());
+  if (n < 2) return;
+  media.querySelector(".count").textContent = `${idx + 1}/${n}`;
+  media.querySelectorAll(".dots i").forEach((el, i) => el.classList.toggle("on", i === idx));
+  media.querySelector(".prev").hidden = idx === 0; media.querySelector(".next").hidden = idx === n - 1;
+}
+function closePost(){ modal.hidden = true; document.body.style.overflow = ""; media.innerHTML = ""; cur = null; }
+
+media.addEventListener("click", e => { if (e.target.closest(".prev")) go(-1); if (e.target.closest(".next")) go(1); });
+let x0 = null;
+media.addEventListener("touchstart", e => x0 = e.touches[0].clientX, { passive: true });
+media.addEventListener("touchend", e => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1); x0 = null; });
+modal.addEventListener("click", e => { if (e.target === modal) closePost(); });
+$("#btnClose").addEventListener("click", closePost);
+document.addEventListener("keydown", e => { if (modal.hidden) return; if (e.key === "Escape") closePost(); if (e.key === "ArrowRight") go(1); if (e.key === "ArrowLeft") go(-1); });
+
+/* ===== AÇÕES ===== */
 grid.addEventListener("click", e => {
-  const btn = e.target.closest(".pin"); if (!btn) return;
-  const id = btn.closest(".tile").dataset.id;
+  const tile = e.target.closest(".tile"); if (!tile) return;
+  const id = tile.dataset.id;
+  if (!e.target.closest(".pin")) return openPost(id);
   if (state.pins.includes(id)) state.pins = state.pins.filter(x => x !== id);
-  else if (state.pins.length >= CONFIG.MAX_PINS) return toast(`Máximo de ${CONFIG.MAX_PINS} publicações fixadas`);
+  else if (state.pins.length >= CONFIG.MAX_PINS) return toast(`Máximo de ${CONFIG.MAX_PINS} fixadas`);
   else state.pins.push(id);
   saveState(); render();
 });
-
 $("#tabs").addEventListener("click", e => {
-  const t = e.target.closest(".tab"); if (!t) return;
-  tab = t.dataset.tab;
-  document.querySelectorAll(".tab").forEach(b => b.setAttribute("aria-selected", b === t));
-  render();
+  const t = e.target.closest(".tab"); if (!t) return; tab = t.dataset.tab;
+  document.querySelectorAll(".tab").forEach(b => b.setAttribute("aria-selected", b === t)); render();
 });
-
 $("#btnRefresh").addEventListener("click", async e => {
-  const b = e.currentTarget; b.classList.add("spin");
-  await load(); toast("Feed atualizado");
-  setTimeout(() => b.classList.remove("spin"), 700);
+  const b = e.currentTarget; b.classList.add("spin"); sig = ""; await load(); toast("Feed atualizado"); setTimeout(() => b.classList.remove("spin"), 700);
 });
-$("#btnPlan").addEventListener("click", e => {
-  plan = !plan; e.currentTarget.setAttribute("aria-pressed", plan); render();
-});
-
+$("#btnPlan").addEventListener("click", e => { plan = !plan; e.currentTarget.setAttribute("aria-pressed", plan); render(); });
 const menuList = $("#menuList");
 $("#btnMenu").addEventListener("click", e => { e.stopPropagation(); menuList.hidden = !menuList.hidden; });
 document.addEventListener("click", () => menuList.hidden = true);
-menuList.addEventListener("click", async e => {
-  const act = e.target.dataset.act; if (!act) return;
-  if (act === "reset"){ state.order = posts.map(p => p.id); saveState(); render(); toast("Ordem restaurada"); }
-  if (act === "unpin"){ state.pins = []; saveState(); render(); toast("Fixadas removidas"); }
-  if (act === "export"){
-    const json = JSON.stringify({ order: state.order, pins: state.pins });
-    try { await navigator.clipboard.writeText(json); toast("Ordem copiada"); } catch(e){ toast("Não foi possível copiar"); }
-  }
-  if (act === "theme"){
-    const dark = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim() === "#191919";
-    state.theme = dark ? "light" : "dark"; document.documentElement.dataset.theme = state.theme; saveState();
-  }
+menuList.addEventListener("click", e => {
+  const a = e.target.dataset.act; if (!a) return;
+  if (a === "reset"){ state.order = posts.map(p => p.id); saveState(); render(); toast("Ordem restaurada"); }
+  if (a === "unpin"){ state.pins = []; saveState(); render(); }
+  if (a === "theme"){ const dark = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim() === "#191919"; state.theme = dark ? "light" : "dark"; document.documentElement.dataset.theme = state.theme; saveState(); }
 });
+let tt; function toast(m){ const t = $("#toast"); t.textContent = m; t.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("show"), 2200); }
 
-let toastTimer;
-function toast(msg){
-  const t = $("#toast"); t.textContent = msg; t.classList.add("show");
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 2200);
-}
-
-/* ========== 12. INÍCIO ========== */
-loadState();
-load();
+/* ===== INÍCIO ===== */
+loadState(); load();
+// Atualiza sozinho: a cada minuto e quando você volta para a aba (não interrompe a janela aberta)
+setInterval(() => { if (!document.hidden && modal.hidden) load(true); }, CONFIG.AUTO_REFRESH_MS);
+document.addEventListener("visibilitychange", () => { if (!document.hidden && modal.hidden) load(true); });
 </script>
 </body>
 </html>
