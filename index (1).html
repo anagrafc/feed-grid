@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feed Planner</title>
+<style>
+/* ========== 1. TOKENS ========== */
+:root{
+  --bg:#ffffff; --surface:#f3f3f1; --text:#1c1c1a; --muted:#7a7a75;
+  --line:#e4e4e0; --accent:#2f6fed; --pin:#e8a317; --gap:2px;
+  --font:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){--bg:#191919;--surface:#252525;--text:#ececea;--muted:#9a9a95;--line:#333;--accent:#6b9bff}
+}
+:root[data-theme="dark"]{--bg:#191919;--surface:#252525;--text:#ececea;--muted:#9a9a95;--line:#333;--accent:#6b9bff}
+
+/* ========== 2. BASE ========== */
+*{box-sizing:border-box;margin:0}
+html,body{background:var(--bg);color:var(--text);font-family:var(--font);-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.app{max-width:640px;margin:0 auto}
+
+/* ========== 3. BARRA SUPERIOR ========== */
+.topbar{display:flex;align-items:center;gap:8px;padding:12px}
+.topbar h1{font-size:16px;font-weight:650;margin-right:auto}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:8px;background:var(--surface);font-size:13px;font-weight:550}
+.btn svg{width:16px;height:16px}
+.btn[aria-pressed="true"]{background:var(--accent);color:#fff}
+.btn.spin svg{animation:spin .7s linear}
+@keyframes spin{to{transform:rotate(360deg)}}
+.menu{position:relative}
+.menu-list{position:absolute;right:0;top:110%;min-width:210px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:4px;box-shadow:0 8px 24px rgba(0,0,0,.14);z-index:20}
+.menu-list[hidden]{display:none}
+.menu-list button{display:block;width:100%;text-align:left;padding:9px 10px;border-radius:6px;font-size:13px}
+.menu-list button:hover{background:var(--surface)}
+
+/* ========== 4. ABAS ========== */
+.tabs{display:flex;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.tab{flex:1;display:flex;justify-content:center;padding:11px 0;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px}
+.tab[aria-selected="true"]{color:var(--text);border-bottom-color:var(--text)}
+
+/* ========== 5. GRADE ========== */
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--gap);margin-top:var(--gap)}
+.tile{position:relative;aspect-ratio:4/5;background:var(--surface);overflow:hidden;cursor:grab;touch-action:manipulation}
+.tile img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;user-select:none}
+.tile.sortable-ghost{opacity:.35}
+.tile.sortable-chosen{cursor:grabbing}
+.pin{position:absolute;top:6px;right:6px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.45);color:#fff;opacity:0;transition:opacity .15s}
+.pin svg{width:15px;height:15px}
+.tile:hover .pin,.tile:focus-within .pin{opacity:1}
+@media (hover:none){.pin{opacity:.85}}
+.tile.pinned .pin{opacity:1;background:var(--pin)}
+.tile.pinned .pin svg{fill:#fff}
+.badge{position:absolute;left:6px;bottom:6px;padding:2px 7px;border-radius:5px;font-size:11px;font-weight:600;background:rgba(0,0,0,.6);color:#fff;display:none}
+.plan .badge{display:block}
+.plan .tile.draft img{opacity:.55}
+.type-icon{position:absolute;top:8px;left:8px;color:#fff;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+.type-icon svg{width:16px;height:16px}
+.empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:56px 16px;font-size:14px}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:9px 14px;border-radius:8px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.show{opacity:1}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="topbar">
+    <h1>Feed</h1>
+    <button class="btn" id="btnRefresh"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>Refresh</button>
+    <button class="btn" id="btnPlan" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Plan</button>
+    <div class="menu">
+      <button class="btn" id="btnMenu" aria-label="Mais opções" aria-haspopup="true"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
+      <div class="menu-list" id="menuList" hidden>
+        <button data-act="reset">Restaurar ordem original</button>
+        <button data-act="unpin">Desafixar todas</button>
+        <button data-act="export">Copiar ordem (JSON)</button>
+        <button data-act="theme">Alternar tema claro/escuro</button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" id="tabs">
+    <button class="tab" role="tab" data-tab="all" aria-selected="true" aria-label="Grade"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></button>
+    <button class="tab" role="tab" data-tab="reel" aria-selected="false" aria-label="Reels"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M3 9h18M9 3l3 6M15 3l3 6M10 13l5 3-5 3z"/></svg></button>
+    <button class="tab" role="tab" data-tab="tagged" aria-selected="false" aria-label="Marcados"><svg viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1"/></svg></button>
+  </nav>
+
+  <main class="grid" id="grid" aria-live="polite"></main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.2/Sortable.min.js"></script>
+<script>
+/* ========== 6. CONFIGURAÇÃO ========== */
+// Fonte dos dados. Hoje: lista local. Depois: URL da sua API (ex.: Cloudflare Worker) que lê o Notion.
+const CONFIG = { API_URL: "", MAX_PINS: 3, STORAGE_KEY: "feed-planner-v1" };
+
+// type: "post" | "reel" · status: "published" | "draft" · tagged: true/false
+const SAMPLE_POSTS = Array.from({ length: 15 }, (_, i) => ({
+  id: "p" + (i + 1),
+  image: `https://picsum.photos/seed/feed${i + 1}/400/500`,
+  type: i % 4 === 1 ? "reel" : "post",
+  status: i < 3 ? "draft" : "published",
+  date: `2026-12-${String(i + 1).padStart(2, "0")}`,
+  tagged: i % 5 === 2,
+  title: "Publicação " + (i + 1)
+}));
+
+/* ========== 7. ESTADO ========== */
+let posts = [];                 // dados de origem
+let state = { order: [], pins: [], theme: null };
+let tab = "all", plan = false, sortable = null;
+
+const $ = s => document.querySelector(s);
+const grid = $("#grid");
+
+function loadState(){
+  try { Object.assign(state, JSON.parse(localStorage.getItem(CONFIG.STORAGE_KEY)) || {}); } catch(e){}
+  if (state.theme) document.documentElement.dataset.theme = state.theme;
+}
+function saveState(){
+  try { localStorage.setItem(CONFIG.STORAGE_KEY, JSON.stringify(state)); } catch(e){}
+}
+
+/* ========== 8. DADOS ========== */
+async function fetchPosts(){
+  if (!CONFIG.API_URL) return SAMPLE_POSTS;
+  const res = await fetch(CONFIG.API_URL);
+  if (!res.ok) throw new Error("Falha ao carregar");
+  return res.json();            // esperado: [{id,image,type,status,date,tagged,title}]
+}
+async function load(){
+  try { posts = await fetchPosts(); }
+  catch(e){ toast("Não foi possível atualizar. Mostrando dados locais."); posts = SAMPLE_POSTS; }
+  // mantém a ordem salva e acrescenta posts novos no início
+  const ids = posts.map(p => p.id);
+  const kept = state.order.filter(id => ids.includes(id));
+  state.order = [...ids.filter(id => !kept.includes(id)), ...kept];
+  state.pins = state.pins.filter(id => ids.includes(id));
+  render();
+}
+
+/* ========== 9. RENDER ========== */
+const ICON_PIN = '<svg viewBox="0 0 24 24"><path d="M12 17v5M8 3h8l-1 7 3 4H6l3-4z"/></svg>';
+const ICON_REEL = '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M10 8l6 4-6 4z"/></svg>';
+
+function orderedPosts(){
+  const byId = Object.fromEntries(posts.map(p => [p.id, p]));
+  const list = state.order.map(id => byId[id]).filter(Boolean);
+  // fixadas sempre primeiro, mantendo a ordem relativa
+  return [...list.filter(p => state.pins.includes(p.id)), ...list.filter(p => !state.pins.includes(p.id))];
+}
+function visible(){
+  const all = orderedPosts();
+  if (tab === "reel") return all.filter(p => p.type === "reel");
+  if (tab === "tagged") return all.filter(p => p.tagged);
+  return all;
+}
+function render(){
+  const list = visible();
+  grid.classList.toggle("plan", plan);
+  if (!list.length){ grid.innerHTML = '<p class="empty">Nada por aqui ainda.</p>'; return initSort(); }
+  grid.innerHTML = list.map(p => {
+    const pinned = state.pins.includes(p.id);
+    return `<div class="tile ${pinned ? "pinned" : ""} ${p.status === "draft" ? "draft" : ""}" data-id="${p.id}">
+      <img src="${p.image}" alt="${p.title || ""}" loading="lazy" draggable="false">
+      ${p.type === "reel" ? `<span class="type-icon">${ICON_REEL}</span>` : ""}
+      <button class="pin" aria-label="${pinned ? "Desafixar" : "Fixar"} publicação">${ICON_PIN}</button>
+      <span class="badge">${p.status === "draft" ? "Rascunho" : "Publicado"} · ${fmtDate(p.date)}</span>
+    </div>`;
+  }).join("");
+  initSort();
+}
+function fmtDate(d){
+  const [y,m,day] = (d || "").split("-");
+  return day ? `${day}/${m}` : "sem data";
+}
+
+/* ========== 10. ARRASTAR E SOLTAR ========== */
+function initSort(){
+  if (sortable) sortable.destroy();
+  if (typeof Sortable === "undefined") return;
+  sortable = Sortable.create(grid, {
+    animation: 160,
+    draggable: ".tile",
+    delay: 180, delayOnTouchOnly: true,      // no celular: segurar para arrastar (não atrapalha a rolagem)
+    ghostClass: "sortable-ghost", chosenClass: "sortable-chosen",
+    onEnd: () => {
+      const shown = [...grid.querySelectorAll(".tile")].map(t => t.dataset.id);
+      // reposiciona apenas os itens visíveis dentro da ordem completa
+      const slots = state.order.map((id, i) => shown.includes(id) ? i : -1).filter(i => i >= 0);
+      slots.forEach((slot, k) => state.order[slot] = shown[k]);
+      saveState(); render();
+    }
+  });
+}
+
+/* ========== 11. AÇÕES ========== */
+grid.addEventListener("click", e => {
+  const btn = e.target.closest(".pin"); if (!btn) return;
+  const id = btn.closest(".tile").dataset.id;
+  if (state.pins.includes(id)) state.pins = state.pins.filter(x => x !== id);
+  else if (state.pins.length >= CONFIG.MAX_PINS) return toast(`Máximo de ${CONFIG.MAX_PINS} publicações fixadas`);
+  else state.pins.push(id);
+  saveState(); render();
+});
+
+$("#tabs").addEventListener("click", e => {
+  const t = e.target.closest(".tab"); if (!t) return;
+  tab = t.dataset.tab;
+  document.querySelectorAll(".tab").forEach(b => b.setAttribute("aria-selected", b === t));
+  render();
+});
+
+$("#btnRefresh").addEventListener("click", async e => {
+  const b = e.currentTarget; b.classList.add("spin");
+  await load(); toast("Feed atualizado");
+  setTimeout(() => b.classList.remove("spin"), 700);
+});
+$("#btnPlan").addEventListener("click", e => {
+  plan = !plan; e.currentTarget.setAttribute("aria-pressed", plan); render();
+});
+
+const menuList = $("#menuList");
+$("#btnMenu").addEventListener("click", e => { e.stopPropagation(); menuList.hidden = !menuList.hidden; });
+document.addEventListener("click", () => menuList.hidden = true);
+menuList.addEventListener("click", async e => {
+  const act = e.target.dataset.act; if (!act) return;
+  if (act === "reset"){ state.order = posts.map(p => p.id); saveState(); render(); toast("Ordem restaurada"); }
+  if (act === "unpin"){ state.pins = []; saveState(); render(); toast("Fixadas removidas"); }
+  if (act === "export"){
+    const json = JSON.stringify({ order: state.order, pins: state.pins });
+    try { await navigator.clipboard.writeText(json); toast("Ordem copiada"); } catch(e){ toast("Não foi possível copiar"); }
+  }
+  if (act === "theme"){
+    const dark = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim() === "#191919";
+    state.theme = dark ? "light" : "dark"; document.documentElement.dataset.theme = state.theme; saveState();
+  }
+});
+
+let toastTimer;
+function toast(msg){
+  const t = $("#toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 2200);
+}
+
+/* ========== 12. INÍCIO ========== */
+loadState();
+load();
+</script>
+</body>
+</html>
