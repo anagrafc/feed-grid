@@ -123,9 +123,11 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 <script>
 /* ===== CONFIGURAÇÃO ===== */
 // Cole aqui a URL do seu Worker (passo de conexão com o Notion). Vazio = dados de exemplo.
-const CONFIG = { API_URL: "", MAX_PINS: 3, AUTO_REFRESH_MS: 60000, STORAGE_KEY: "feed-planner-v2" };
-// Cada cliente tem o seu link: https://seusite/?client=Nome%20do%20Cliente (só mostra as publicações dele)
-const LOCKED_CLIENT = new URLSearchParams(location.search).get("client");
+const CONFIG = { API_URL: "https://feed.anagrafc.workers.dev", MAX_PINS: 3, AUTO_REFRESH_MS: 60000, STORAGE_KEY: "feed-planner-v2" };
+// Cada cliente tem o seu link: https://seusite/?db=ID_DA_TABELA&name=Nome (só mostra as publicações dele)
+const QS = new URLSearchParams(location.search);
+const LOCKED_CLIENT = QS.get("db");      // ID da tabela do cliente
+const PROFILE = QS.get("name") || "";    // nome mostrado na janela do post
 
 // Formato dos dados (o Worker devolve a mesma estrutura)
 const sd = (i, n) => Array.from({ length: n }, (_, k) => `https://picsum.photos/seed/f${i}-${k}/800/1000`);
@@ -153,7 +155,7 @@ function saveState(){ try { localStorage.setItem(CONFIG.STORAGE_KEY, JSON.string
 async function fetchPosts(){
   if (!CONFIG.API_URL) return SAMPLE_POSTS;
   if (!LOCKED_CLIENT) return []; // sem ?client= no link, nada é exibido
-  const url = CONFIG.API_URL + (LOCKED_CLIENT ? "?client=" + encodeURIComponent(LOCKED_CLIENT) : "");
+  const url = CONFIG.API_URL + "?db=" + encodeURIComponent(LOCKED_CLIENT);
   const r = await fetch(url); if (!r.ok) throw new Error("API");
   return r.json();
 }
@@ -162,8 +164,8 @@ async function load(silent){
   try { data = await fetchPosts(); } catch (e) { if (!silent) toast("Não foi possível atualizar o feed."); return; }
   // assinatura sem o "?token" das imagens do Notion, para só redesenhar quando algo mudou de verdade
   const s = JSON.stringify(data).replace(/\?[^"]*/g, "");
-  if (silent && s === sig) return;
-  sig = s; posts = data.map(p => ({ ...p, images: p.images || [] }));
+  if (silent && s === sig) { posts = data.map(p => ({ ...p, images: p.images || [], client: PROFILE || p.client })); return; } // mantém links de imagem novos
+  sig = s; posts = data.map(p => ({ ...p, images: p.images || [], client: PROFILE || p.client }));
   const ids = posts.map(p => p.id), kept = state.order.filter(id => ids.includes(id));
   state.order = [...ids.filter(id => !kept.includes(id)), ...kept];
   state.pins = state.pins.filter(id => ids.includes(id));
