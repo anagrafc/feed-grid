@@ -6,7 +6,7 @@
 <title>Feed Planner</title>
 <style>
 /* ===== TOKENS ===== */
-:root{--bg:#fff;--surface:#f3f3f1;--text:#1c1c1a;--muted:#7a7a75;--line:#e4e4e0;--accent:#2f6fed;--pin:#e8a317;--gap:2px;
+:root{--bg:#fff;--surface:#f3f3f1;--text:#1c1c1a;--muted:#7a7a75;--line:#e4e4e0;--accent:#2f6fed;--pin:#e8a317;--gap:3px;
 --font:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#191919;--surface:#252525;--text:#ececea;--muted:#9a9a95;--line:#333;--accent:#6b9bff}}
 :root[data-theme="dark"]{--bg:#191919;--surface:#252525;--text:#ececea;--muted:#9a9a95;--line:#333;--accent:#6b9bff}
@@ -14,16 +14,16 @@
 *{box-sizing:border-box;margin:0}
 html,body{background:var(--bg);color:var(--text);font-family:var(--font);-webkit-tap-highlight-color:transparent}
 button,select{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
-svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .app{max-width:640px;margin:0 auto}
 /* ===== TOPO ===== */
-.topbar{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:12px;flex-wrap:wrap}
+.topbar{display:flex;align-items:center;justify-content:flex-start;gap:8px;padding:14px 12px;flex-wrap:wrap}
 .spacer{margin-right:auto}
-.btn,.select{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:8px;background:var(--surface);font-size:13px;font-weight:550}
+.btn,.select{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:10px;background:var(--surface);font-size:13px;font-weight:450}
 .select{padding-right:8px;max-width:180px}
 .select option{background:var(--bg)}
-.btn svg{width:16px;height:16px}
+.btn svg{width:15px;height:15px}
 .btn[aria-pressed="true"]{background:var(--accent);color:#fff}
 .btn.spin svg{animation:spin .7s linear}
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -33,9 +33,10 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .menu-list button{display:block;width:100%;text-align:left;padding:9px 10px;border-radius:6px;font-size:13px}
 .menu-list button:hover{background:var(--surface)}
 /* ===== ABAS ===== */
-.tabs{display:flex;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.tab{flex:1;display:flex;justify-content:center;padding:11px 0;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px}
-.tab[aria-selected="true"]{color:var(--text);border-bottom-color:var(--text)}
+.tabs{display:flex;border-bottom:1px solid var(--line)}
+.tab{flex:1;display:flex;justify-content:center;padding:13px 0;color:var(--muted)}
+.tab svg{width:20px;height:20px;stroke-width:1.4}
+.tab[aria-selected="true"]{color:var(--text);background:linear-gradient(var(--text),var(--text)) center bottom/56px 2px no-repeat}
 /* ===== GRADE ===== */
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--gap);margin-top:var(--gap)}
 .tile{position:relative;aspect-ratio:4/5;background:var(--surface);overflow:hidden;cursor:pointer;touch-action:manipulation}
@@ -44,17 +45,20 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .ph{height:100%;display:grid;place-items:center;padding:10px;text-align:center;font-size:12px;color:var(--muted)}
 .tile::after{content:attr(data-title);position:absolute;inset:auto 0 0 0;padding:22px 8px 8px;font-size:12px;font-weight:550;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.7));opacity:0;transition:opacity .15s;pointer-events:none;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 @media (hover:hover){.tile:hover::after{opacity:1}}
-.pin{position:absolute;top:6px;right:6px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.45);color:#fff;opacity:0;transition:opacity .15s}
-.pin svg{width:15px;height:15px}
-.tile:hover .pin,.tile:focus-within .pin{opacity:1}
-@media (hover:none){.pin{opacity:.85}}
-.tile.pinned .pin{opacity:1;background:var(--pin)}
+.corner{position:absolute;top:8px;right:8px;display:flex;align-items:center;gap:7px;color:#fff;filter:drop-shadow(0 1px 2px rgba(0,0,0,.45))}
+.corner svg{width:17px;height:17px;stroke-width:1.5}
+.ti{display:grid}
+.pin{display:grid;opacity:0;transition:opacity .15s}
+.tile:hover .pin,.tile:focus-within .pin{opacity:.9}
+@media (hover:none){.pin{opacity:.55}}
+.tile.pinned .pin{opacity:1}
 .tile.pinned .pin svg{fill:#fff}
-.badge{position:absolute;left:6px;top:6px;padding:2px 7px;border-radius:5px;font-size:11px;font-weight:600;background:rgba(0,0,0,.6);color:#fff;display:none;z-index:1}
+.st{position:absolute;right:8px;bottom:8px;width:20px;height:20px;border-radius:50%;display:none;place-items:center;color:#fff;border:1.5px solid rgba(255,255,255,.95)}
+.plan .st{display:grid}
+.st svg{width:11px;height:11px;stroke-width:2}
+.badge{position:absolute;left:8px;top:8px;padding:3px 8px;border-radius:6px;font-size:11px;font-weight:600;background:rgba(0,0,0,.6);color:#fff;display:none;z-index:1}
 .plan .badge{display:block}
 .plan .tile.nodone img{opacity:.55}
-.type-icon{position:absolute;bottom:7px;right:7px;color:#fff;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
-.type-icon svg{width:16px;height:16px}
 .empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:56px 16px;font-size:14px}
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:9px 14px;border-radius:8px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:80}
 .toast.show{opacity:1}
@@ -64,14 +68,14 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .close{position:fixed;top:10px;right:14px;color:#fff;font-size:30px;line-height:1;z-index:60}
 .card{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);width:min(960px,100%);max-height:calc(100vh - 24px);background:var(--bg);border-radius:10px;overflow:hidden}
 .media{position:relative;background:#111;aspect-ratio:4/5;max-height:calc(100vh - 24px);overflow:hidden;touch-action:pan-y}
-.slides{display:flex;height:100%;transition:transform .25s ease}
-.slide{flex:0 0 100%;display:grid;place-items:center;min-width:0}
+.slides{position:absolute;inset:0;display:flex;transition:transform .25s ease}
+.slide{flex:0 0 100%;height:100%;display:grid;place-items:center;min-width:0;overflow:hidden}
 .slide img,.slide video{max-width:100%;max-height:100%;object-fit:contain}
-.nav{position:absolute;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.85);color:#111;font-size:20px;line-height:1;display:grid;place-items:center}
+.nav{position:absolute;top:50%;transform:translateY(-50%);width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.92);color:#111;font-size:26px;box-shadow:0 1px 6px rgba(0,0,0,.4);z-index:2;line-height:1;display:grid;place-items:center}
 .nav.prev{left:10px}.nav.next{right:10px}.nav[hidden]{display:none}
-.count{position:absolute;top:12px;right:12px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;padding:3px 9px;border-radius:12px}
-.dots{position:absolute;bottom:12px;left:0;right:0;display:flex;justify-content:center;gap:5px}
-.dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.5)}
+.count{z-index:2;position:absolute;top:12px;right:12px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;padding:3px 9px;border-radius:12px}
+.dots{position:absolute;z-index:2;bottom:12px;left:0;right:0;display:flex;justify-content:center;gap:5px}
+.dots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.55);box-shadow:0 0 3px rgba(0,0,0,.5)}
 .dots i.on{background:#fff}
 .panel{display:flex;flex-direction:column;min-height:0;overflow-y:auto}
 .who{display:flex;align-items:center;gap:10px;padding:14px;border-bottom:1px solid var(--line);font-weight:600;font-size:14px}
@@ -95,7 +99,7 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 <div class="app">
   <header class="topbar">
     <button class="btn" id="btnRefresh"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>Refresh</button>
-    <button class="btn" id="btnPlan" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Plan</button>
+    <button class="btn" id="btnPlan" aria-pressed="false">Plan</button>
     <div class="menu">
       <button class="btn" id="btnMenu" aria-label="Mais opções"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
       <div class="menu-list" id="menuList" hidden>
@@ -106,9 +110,10 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
     </div>
   </header>
   <nav class="tabs" role="tablist" id="tabs">
-    <button class="tab" role="tab" data-tab="all" aria-selected="true" aria-label="Grade"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></button>
-    <button class="tab" role="tab" data-tab="reel" aria-selected="false" aria-label="Reels"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M3 9h18M9 3l3 6M15 3l3 6M10 13l5 3-5 3z"/></svg></button>
-    <button class="tab" role="tab" data-tab="carousel" aria-selected="false" aria-label="Carrosséis"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5M3 17.5l9 5 9-5"/></svg></button>
+    <button class="tab" role="tab" data-tab="all" aria-selected="true" aria-label="Grade"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1"/><rect x="13.5" y="3.5" width="7" height="7" rx="1"/><rect x="3.5" y="13.5" width="7" height="7" rx="1"/><rect x="13.5" y="13.5" width="7" height="7" rx="1"/></svg></button>
+    <button class="tab" role="tab" data-tab="reel" aria-selected="false" aria-label="Reels"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M10 8.7l5 3.3-5 3.3z"/></svg></button>
+    <button class="tab" role="tab" data-tab="story" aria-selected="false" aria-label="Stories"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" stroke-dasharray="3.2 2.6"/></svg></button>
+    <button class="tab" role="tab" data-tab="carousel" aria-selected="false" aria-label="Carrosséis"><svg viewBox="0 0 24 24"><path d="M12 3.5l8.5 4.7-8.5 4.7-8.5-4.7z"/><path d="M3.5 12.8l8.5 4.7 8.5-4.7"/></svg></button>
   </nav>
   <main class="grid" id="grid"></main>
 </div>
@@ -145,7 +150,7 @@ let state = { order: [], pins: [], theme: null, client: "" };
 const $ = s => document.querySelector(s), grid = $("#grid");
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const isVideo = u => /\.(mp4|mov|webm)(\?|$)/i.test(u || "");
-const kind = p => /reel/i.test(p.format) ? "reel" : (/carro|carous/i.test(p.format) || p.images.length > 1) ? "carousel" : "post";
+const kind = p => /stor/i.test(p.format) ? "story" : /reel/i.test(p.format) ? "reel" : (/carro|carous/i.test(p.format) || p.images.length > 1) ? "carousel" : "post";
 const fmtDate = (d, long) => d ? new Date(d + "T12:00:00").toLocaleDateString("pt-BR", long ? { day: "numeric", month: "long", year: "numeric" } : { day: "2-digit", month: "short" }) : "sem data";
 
 function loadState(){ try { Object.assign(state, JSON.parse(localStorage.getItem(CONFIG.STORAGE_KEY)) || {}); } catch (e) {} if (state.theme) document.documentElement.dataset.theme = state.theme; }
@@ -181,8 +186,16 @@ function visible(){
   const byId = Object.fromEntries(posts.map(p => [p.id, p]));
   const all = state.order.map(id => byId[id]).filter(Boolean);
   let list = [...all.filter(p => state.pins.includes(p.id)), ...all.filter(p => !state.pins.includes(p.id))];
-  if (tab !== "all") list = list.filter(p => kind(p) === tab);
+  list = tab === "all" ? list.filter(p => kind(p) !== "story") : list.filter(p => kind(p) === tab);
   return list;
+}
+function stBadge(st){
+  st = (st || "").toLowerCase();
+  const m = /agend/.test(st) ? ["#1b78b4", '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>']
+    : /revis/.test(st) ? ["#e03e3e", '<path d="M4 20l1-4L16 5l3 3L8 19z"/>']
+    : /aprov/.test(st) ? ["#2f9e5f", '<path d="M5 12l5 5 9-10"/>']
+    : /ideia/.test(st) ? ["#d9a21b", '<path d="M12 5v14M5 12h14"/>'] : null;
+  return m ? `<span class="st" style="background:${m[0]}"><svg viewBox="0 0 24 24">${m[1]}</svg></span>` : "";
 }
 function cover(p){
   const u = p.images[0];
@@ -197,9 +210,8 @@ function render(){
     const pinned = state.pins.includes(p.id), k = kind(p);
     return `<div class="tile ${pinned ? "pinned" : ""} ${/public/i.test(p.status) ? "" : "nodone"}" data-id="${esc(p.id)}" data-title="${esc(p.title)}">
       ${cover(p)}
-      ${k !== "post" ? `<span class="type-icon">${k === "reel" ? I_REEL : I_STACK}</span>` : ""}
-      <button class="pin" aria-label="${pinned ? "Desafixar" : "Fixar"}">${I_PIN}</button>
-      <span class="badge">${fmtDate(p.date)}</span></div>`;
+      <div class="corner"><button class="pin" aria-label="${pinned ? "Desafixar" : "Fixar"}">${I_PIN}</button>${k === "reel" || k === "carousel" ? `<span class="ti">${k === "reel" ? I_REEL : I_STACK}</span>` : ""}</div>
+      <span class="badge">${fmtDate(p.date)}</span>${stBadge(p.status)}</div>`;
   }).join("");
   initSort();
 }
@@ -228,8 +240,8 @@ function openPost(id){
     ? `<div class="slides">${cur.images.map(slide).join("")}</div>` + (n > 1 ? `<span class="count"></span><button class="nav prev" aria-label="Anterior">&#8249;</button><button class="nav next" aria-label="Próxima">&#8250;</button><div class="dots">${cur.images.map(() => "<i></i>").join("")}</div>` : "")
     : `<div class="ph" style="color:#bbb">${esc(cur.title)}</div>`;
   const tags = [cur.status, cur.format, cur.pillar].filter(Boolean).map(t => `<span class="tag">${esc(t)}</span>`).join("");
-  panel.innerHTML = `<div class="who"><span class="avatar">${esc((cur.client || "?")[0])}</span>${esc(cur.client || "perfil")}</div>
-    <div class="caption"><b>${esc(cur.client || "perfil")}</b>${esc(cur.caption || cur.title)}</div>
+  panel.innerHTML = `<div class="who"><span class="avatar"><svg viewBox="0 0 24 24" style="width:18px;height:18px"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></span>${esc(cur.client || "@username")}</div>
+    <div class="caption"><b>${esc(cur.client || "@username")}</b>${esc(cur.caption || cur.title)}</div>
     <div class="actions"><svg viewBox="0 0 24 24"><path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z"/></svg><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.5 7.2L4 20l1-4.5A8 8 0 1 1 21 12z"/></svg><svg viewBox="0 0 24 24"><path d="M22 3L9 14M22 3l-7 18-4-8-8-4z"/></svg><svg class="sp" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg></div>
     <div class="meta"><time>${fmtDate(cur.date, true)}</time><div class="tags">${tags}</div></div>`;
   modal.hidden = false; document.body.style.overflow = "hidden"; go(0);
